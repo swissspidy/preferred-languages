@@ -1,6 +1,6 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import '@testing-library/jest-dom';
 
 import { speak } from '@wordpress/a11y';
 import { ShortcutProvider } from '@wordpress/keyboard-shortcuts';
@@ -8,10 +8,8 @@ import { ShortcutProvider } from '@wordpress/keyboard-shortcuts';
 import InactiveLocales from '../InactiveLocales';
 import type { Language } from '../../types';
 
-jest.mock( 'uuid', () => ( {} ) );
-
-jest.mock( '@wordpress/a11y', () => ( {
-	speak: jest.fn(),
+vi.mock( '@wordpress/a11y', () => ( {
+	speak: vi.fn(),
 } ) );
 
 /* eslint-disable camelcase */
@@ -55,7 +53,7 @@ function renderComponent( ui, options = {} ) {
 
 describe( 'InactiveLocales', () => {
 	afterEach( () => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 	} );
 
 	it( 'prevents selection if list is empty', () => {
@@ -67,7 +65,7 @@ describe( 'InactiveLocales', () => {
 	} );
 
 	it( 'adds selected locale and updates dropdown', async () => {
-		const onAddLanguage = jest.fn();
+		const onAddLanguage = vi.fn();
 		const { rerender } = renderComponent(
 			<InactiveLocales
 				languages={ [ de_DE, en_GB, fr_FR, es_ES ] }

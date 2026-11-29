@@ -1,6 +1,6 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import '@testing-library/jest-dom';
 
 import { speak } from '@wordpress/a11y';
 import { ShortcutProvider } from '@wordpress/keyboard-shortcuts';
@@ -8,10 +8,8 @@ import { ShortcutProvider } from '@wordpress/keyboard-shortcuts';
 import ActiveLocales from '../ActiveLocales';
 import type { Language } from '../../types';
 
-jest.mock( 'uuid', () => ( {} ) );
-
-jest.mock( '@wordpress/a11y', () => ( {
-	speak: jest.fn(),
+vi.mock( '@wordpress/a11y', () => ( {
+	speak: vi.fn(),
 } ) );
 
 /* eslint-disable camelcase */
@@ -37,7 +35,7 @@ const fr_FR: Language = {
 	installed: true,
 };
 
-const scrollIntoView = jest.fn();
+const scrollIntoView = vi.fn();
 window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 
 function renderComponent( ui, options = {} ) {
@@ -51,7 +49,7 @@ function renderComponent( ui, options = {} ) {
 
 describe( 'ActiveLocales', () => {
 	afterEach( () => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 	} );
 
 	it( 'displays fallback message if list is empty', () => {
@@ -157,8 +155,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'selects next locale when removing one', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ de_DE, en_GB, fr_FR ] }
@@ -175,8 +173,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'selects previous locale when removing one', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ de_DE, en_GB, fr_FR ] }
@@ -193,8 +191,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'changes selection when clicking on locale', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ de_DE, en_GB, fr_FR ] }
@@ -211,8 +209,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'clears selection when removing last locale', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ fr_FR ] }
@@ -229,8 +227,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'announces locale removal', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ de_DE, en_GB, fr_FR ] }
@@ -248,8 +246,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'announces fallback message if list is empty', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ en_GB ] }
@@ -270,8 +268,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'announces site default fallback message if list is empty', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ en_GB ] }
@@ -317,8 +315,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'announces locale moving up', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ de_DE, en_GB, fr_FR ] }
@@ -337,8 +335,8 @@ describe( 'ActiveLocales', () => {
 	} );
 
 	it( 'announces locale moving down', async () => {
-		const setLanguages = jest.fn();
-		const setSelectedLanguage = jest.fn();
+		const setLanguages = vi.fn();
+		const setSelectedLanguage = vi.fn();
 		renderComponent(
 			<ActiveLocales
 				languages={ [ de_DE, en_GB, fr_FR ] }

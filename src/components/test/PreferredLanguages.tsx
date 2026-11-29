@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import {
 	fireEvent,
 	queryByRole,
@@ -5,14 +6,11 @@ import {
 	screen,
 	waitFor,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 
 import type { Language } from '../../types';
 import PreferredLanguages from '../PreferredLanguages';
 import { BACKSPACE, DOWN, END, HOME, UP } from '@wordpress/keycodes';
-
-jest.mock( 'uuid', () => ( {} ) );
 
 /* eslint-disable camelcase */
 
@@ -51,7 +49,7 @@ const it_IT: Language = {
 	installed: false,
 };
 
-const scrollIntoView = jest.fn();
+const scrollIntoView = vi.fn();
 window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 
 /**
