@@ -191,7 +191,7 @@ export function ActiveLocales( {
 						: __(
 								'No languages available.',
 								'preferred-languages'
-						  ) }
+							) }
 					<br />
 					{ emptyMessage }
 				</div>

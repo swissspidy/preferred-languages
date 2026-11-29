@@ -1,28 +1,72 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://help.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
 version: 2
 updates:
     - package-ecosystem: github-actions
       directory: '/'
       schedule:
           interval: monthly
-      open-pull-requests-limit: 10
+      cooldown:
+          default-days: 7
+      groups:
+          github-actions:
+              patterns:
+                  - '*'
 
     - package-ecosystem: npm
       directory: '/'
       schedule:
           interval: monthly
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 10
       groups:
           wp-packages:
               patterns:
                   - '@wordpress/*'
+          lint:
+              patterns:
+                  - 'prettier'
+          testing:
+              patterns:
+                  - '@playwright/*'
+                  - '@testing-library/*'
+                  - 'vitest'
+                  - '@vitest/*'
+                  - 'vite'
+                  - '@vitejs/*'
+                  - 'jsdom'
+          # Everything else: one PR for all minor/patch updates.
+          npm-minor-patch:
+              update-types:
+                  - minor
+                  - patch
 
     - package-ecosystem: composer
       directory: '/'
       schedule:
           interval: monthly
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 10
+      groups:
+          phpstan:
+              patterns:
+                  - 'phpstan/*'
+                  - 'szepeviktor/phpstan-wordpress'
+                  - 'swissspidy/phpstan-no-private'
+          composer-minor-patch:
+              update-types:
+                  - minor
+                  - patch
+      ignore:
+          # PHPStan 2 (and the matching extension majors) require PHP 7.4+,
+          # but `config.platform.php` is pinned to 7.2 for the plugin's minimum PHP version.
+          - dependency-name: 'phpstan/phpstan'
+            update-types: ['version-update:semver-major']
+          - dependency-name: 'phpstan/phpstan-deprecation-rules'
+            update-types: ['version-update:semver-major']
+          - dependency-name: 'phpstan/phpstan-phpunit'
+            update-types: ['version-update:semver-major']
+          - dependency-name: 'szepeviktor/phpstan-wordpress'
+            update-types: ['version-update:semver-major']
+          - dependency-name: 'swissspidy/phpstan-no-private'
+            update-types: ['version-update:semver-major']

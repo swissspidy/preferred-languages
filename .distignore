@@ -2,6 +2,7 @@
 .github
 .idea
 artifacts
+coverage
 bin
 node_modules
 src
@@ -23,7 +24,7 @@ codecov.yml
 composer.json
 composer.lock
 eslint.config.js
-jest.config.js
+vitest.config.mjs
 package.json
 package-lock.json
 phpcs.xml.dist
@@ -32,4 +33,3 @@ phpstan.neon.dist
 phpunit.xml.dist
 phpunit-multisite.xml.dist
 README.md
-webpack.config.js

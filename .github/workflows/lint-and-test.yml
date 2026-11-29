@@ -118,16 +118,22 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v7
 
+            - name: Setup Node
+              uses: actions/setup-node@v7
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: npm
+
             - name: Install dependencies
               run: npm ci
 
             - name: Run tests
-              run: npm run test:unit -- --collectCoverage --coverageDirectory=build
+              run: npm run test:unit -- --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage
 
             - name: Upload code coverage report
               uses: codecov/codecov-action@v7.1.1
               with:
-                  files: build/lcov.info
+                  files: coverage/lcov.info
                   flags: js
                   token: ${{ secrets.CODECOV_TOKEN }}
 
@@ -160,6 +166,10 @@ jobs:
                     - php: '8.5'
                       wp: 'latest'
                       coverage: true
+                      experimental: false
+
+                    - php: '8.5'
+                      wp: '7.2-RC3'
                       experimental: false
 
                     - php: '8.5'

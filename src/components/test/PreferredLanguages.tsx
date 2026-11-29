@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import {
 	fireEvent,
 	queryByRole,
@@ -5,14 +6,11 @@ import {
 	screen,
 	waitFor,
 } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 
 import type { Language } from '../../types';
 import PreferredLanguages from '../PreferredLanguages';
 import { BACKSPACE, DOWN, END, HOME, UP } from '@wordpress/keycodes';
-
-jest.mock( 'uuid', () => ( {} ) );
 
 /* eslint-disable camelcase */
 
@@ -51,7 +49,7 @@ const it_IT: Language = {
 	installed: false,
 };
 
-const scrollIntoView = jest.fn();
+const scrollIntoView = vi.fn();
 window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 
 /**
@@ -73,6 +71,20 @@ function moveDown() {
 		key: 'ArrowDown',
 		keyCode: DOWN,
 		altKey: true,
+	} );
+}
+
+function selectPrevious() {
+	fireEvent.keyDown( screen.getByRole( 'listbox' ), {
+		key: 'ArrowUp',
+		keyCode: UP,
+	} );
+}
+
+function selectNext() {
+	fireEvent.keyDown( screen.getByRole( 'listbox' ), {
+		key: 'ArrowDown',
+		keyCode: DOWN,
 	} );
 }
 
@@ -187,6 +199,58 @@ describe( 'PreferredLanguages', () => {
 				screen.getByRole( 'button', { name: /Add/ } )
 			).not.toBeDisabled();
 		} );
+	} );
+
+	it( 'changes selection with arrow keys', () => {
+		render(
+			<PreferredLanguages
+				allLanguages={ [ de_DE, en_GB, fr_FR ] }
+				preferredLanguages={ [ de_DE, en_GB, fr_FR ] }
+			/>
+		);
+
+		const isSelected = ( name: RegExp ) =>
+			expect( screen.getByRole( 'option', { name } ) ).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+
+		screen.getByRole( 'listbox' ).focus();
+
+		isSelected( /Deutsch/ );
+
+		selectPrevious();
+		isSelected( /Deutsch/ );
+
+		selectNext();
+		isSelected( /English/ );
+
+		selectNext();
+		isSelected( /Français/ );
+
+		selectNext();
+		isSelected( /Français/ );
+
+		selectPrevious();
+		isSelected( /English/ );
+
+		// Remove all locales, then make sure the shortcuts are no-ops.
+		removeLocale();
+		removeLocale();
+		removeLocale();
+
+		expect(
+			queryByRole( screen.getByRole( 'listbox' ), 'option' )
+		).not.toBeInTheDocument();
+
+		selectPrevious();
+		selectNext();
+		selectFirst();
+		selectLast();
+
+		expect(
+			queryByRole( screen.getByRole( 'listbox' ), 'option' )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'supports keyboard shortcuts', async () => {
