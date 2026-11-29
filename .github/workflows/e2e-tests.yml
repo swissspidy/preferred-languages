@@ -62,16 +62,8 @@ jobs:
               run: |
                   npm run wp-env -- run cli --config=.wp-env.test.json wp language core install de_CH de_DE es_ES fr_FR it_IT
 
-            - name: Debug server (temporary)
-              run: |
-                  docker ps
-                  curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:8889/ || true
-                  curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8889/ || true
-
             - name: Run tests
               run: npm run test:e2e
-              env:
-                  DEBUG: pw:webserver
 
             - name: Archive debug artifacts (screenshots, HTML snapshots)
               uses: actions/upload-artifact@v7

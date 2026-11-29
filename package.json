@@ -60,7 +60,7 @@
 		"lint:pkg-json": "wp-scripts lint-pkg-json",
 		"playground": "wp-env start --runtime=playground",
 		"start": "wp-scripts start src/preferred-languages.tsx",
-		"test:e2e": "wp-scripts test-playwright --config tests/e2e/playwright.config.ts",
+		"test:e2e": "wp-scripts test-playwright --config tests/e2e/playwright.config.ts --wp-env-config=.wp-env.test.json",
 		"test:unit": "wp-scripts test-unit-js",
 		"test:unit:watch": "wp-scripts test-unit-js --watch",
 		"test:unit:debug": "wp-scripts --inspect-brk test-unit-js --no-file-parallelism --watch=false",
