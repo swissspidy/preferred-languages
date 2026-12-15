@@ -169,10 +169,6 @@ jobs:
                       experimental: false
 
                     - php: '8.5'
-                      wp: '7.2-RC3'
-                      experimental: false
-
-                    - php: '8.5'
                       wp: 'trunk'
                       experimental: true
 
