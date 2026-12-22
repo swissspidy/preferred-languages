@@ -42,7 +42,7 @@ function preferred_languages_boot() {
 	add_filter( 'override_load_textdomain', 'preferred_languages_override_load_textdomain', 10, 4 );
 	add_filter( 'load_textdomain_mofile', 'preferred_languages_load_textdomain_mofile', 10 );
 	add_filter( 'pre_load_script_translations', 'preferred_languages_pre_load_script_translations', 10, 4 );
-	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file' );
+	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file', 10, 2 );
 
 	add_filter( 'debug_information', 'preferred_languages_filter_debug_information' );
 }
@@ -610,6 +610,42 @@ function preferred_languages_filter_user_locale( $value, $object_id, $meta_key )
 }
 
 /**
+ * Replaces the locale in a translation filename without rewriting the directory or parts of words.
+ *
+ * @since 2.4.3
+ *
+ * @param string $file           Translation file path.
+ * @param string $current_locale Locale in the requested filename.
+ * @param string $locale         Preferred locale.
+ * @param string $handle         Optional. Script handle for named JSON files. Default empty string.
+ * @return string Translation file path for the preferred locale.
+ */
+function preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle = '' ) {
+	if ( $current_locale === $locale || '' === $current_locale ) {
+		return $file;
+	}
+
+	// A handle may end in a hash or coincide with the locale and hash.
+	// Match the locale together with the suffix to distinguish these cases.
+	$hash_suffix   = '-[a-f0-9]{32}\.json';
+	$handle_suffix = "-$handle.json";
+	if ( '' !== $handle && substr( $file, -strlen( $handle_suffix ) ) === $handle_suffix ) {
+		$suffix = '(?:-' . preg_quote( $handle, '~' ) . '\.json|' . $hash_suffix . ')';
+	} elseif ( preg_match( '/' . $hash_suffix . '$/', $file ) ) {
+		$suffix = $hash_suffix;
+	} else {
+		$suffix = '(?:\.mo|\.l10n\.php|\.json|-[^/\\\\]+\.json)';
+	}
+
+	$pattern = '~(?:^|[/\\\\-])(' . preg_quote( $current_locale, '~' ) . ')(?=' . $suffix . '$)~';
+	if ( ! preg_match( $pattern, $file, $matches, PREG_OFFSET_CAPTURE ) ) {
+		return $file;
+	}
+
+	return substr_replace( $file, $locale, $matches[1][1], strlen( $current_locale ) );
+}
+
+/**
  * Filters whether to override the .mo file loading.
  *
  * Used for supporting translation merging.
@@ -675,7 +711,7 @@ function preferred_languages_override_load_textdomain( $override, $domain, $mofi
 	remove_filter( 'load_textdomain_mofile', 'preferred_languages_load_textdomain_mofile' );
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_mofile = str_replace( $current_locale, $locale, $mofile );
+		$preferred_mofile = preferred_languages_replace_file_locale( $mofile, $current_locale, $locale );
 
 		if ( is_readable( $preferred_mofile ) ) {
 			$loaded = load_textdomain( $domain, $preferred_mofile );
@@ -736,7 +772,7 @@ function preferred_languages_load_textdomain_mofile( $mofile ) {
 	}
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_mofile = str_replace( $current_locale, $locale, $mofile );
+		$preferred_mofile = preferred_languages_replace_file_locale( $mofile, $current_locale, $locale );
 
 		if ( 'en_US' === $locale || is_readable( $preferred_mofile ) ) {
 			return $preferred_mofile;
@@ -810,7 +846,12 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 	$all_translations = null;
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_file = str_replace( $current_locale, $locale, $file );
+		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle );
+
+		// A filename without a matching locale only needs to be loaded once.
+		if ( $preferred_file === $file && $locale !== $current_locale ) {
+			continue;
+		}
 
 		if ( ! is_readable( $preferred_file ) ) {
 			continue;
@@ -828,16 +869,15 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 		}
 
 		// Some translations have already been loaded before, merge them.
-		$all_translations_json = json_decode( $all_translations, true );
-		$translations_json     = json_decode( $translations, true );
+		$translations_json = json_decode( $translations, true );
+		if ( ! is_array( $translations_json ) || ! isset( $translations_json['locale_data']['messages'] ) || ! is_array( $translations_json['locale_data']['messages'] ) ) {
+			continue;
+		}
 
-		if (
-				! is_array( $all_translations_json ) ||
-				! is_array( $translations_json ) ||
-				! isset( $translations_json['locale_data']['messages'] ) ||
-				! is_array( $translations_json['locale_data']['messages'] )
-		) {
-			return $translations;
+		$all_translations_json = json_decode( $all_translations, true );
+		if ( ! is_array( $all_translations_json ) || ! isset( $all_translations_json['locale_data']['messages'] ) || ! is_array( $all_translations_json['locale_data']['messages'] ) ) {
+			$all_translations = $translations;
+			continue;
 		}
 
 		foreach ( $translations_json['locale_data']['messages'] as $key => $translation ) {
@@ -855,7 +895,7 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 	}
 
 	add_filter( 'pre_load_script_translations', 'preferred_languages_pre_load_script_translations', 10, 4 );
-	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file' );
+	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file', 10, 2 );
 
 	if ( $all_translations ) {
 		return $all_translations;
@@ -868,12 +908,14 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
  * Filters load_script_translation_file() calls to respect the list of preferred languages.
  *
  * @since 1.6.0
+ * @since 2.4.3 Added the $handle parameter.
  *
- * @param string|false $file Path to the translation file to load. False if there isn't one.
+ * @param string|false $file   Path to the translation file to load. False if there isn't one.
+ * @param string       $handle Optional. Script handle. Default empty string.
  *
  * @return string|false The modified JSON file path or false if there isn't one.
  */
-function preferred_languages_load_script_translation_file( $file ) {
+function preferred_languages_load_script_translation_file( $file, $handle = '' ) {
 	if ( ! $file ) {
 		return $file;
 	}
@@ -892,7 +934,7 @@ function preferred_languages_load_script_translation_file( $file ) {
 	}
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_file = str_replace( $current_locale, $locale, $file );
+		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle );
 
 		if ( 'en_US' === $locale || is_readable( $preferred_file ) ) {
 			return $preferred_file;

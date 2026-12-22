@@ -1055,6 +1055,42 @@ class Plugin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::preferred_languages_override_load_textdomain
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_load_textdomain_falls_back_when_locale_occurs_in_plugin_name() {
+		// The Telugu locale "te" also occurs in "internationalized".
+		update_option( 'preferred_languages', 'te,de_DE' );
+
+		$domain = 'custom-internationalized-plugin';
+		$mofile = WP_PLUGIN_DIR . '/custom-internationalized-plugin/languages/custom-internationalized-plugin-te.mo';
+
+		$this->assertTrue( load_textdomain( $domain, $mofile ) );
+		$this->assertSame( 'Das ist ein Dummy Plugin', get_translations_for_domain( $domain )->translate( 'This is a dummy plugin' ) );
+	}
+
+	/**
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_replace_file_locale_preserves_directory_domain_and_handle() {
+		$this->assertSame( '/japan/japan-de_DE.mo', preferred_languages_replace_file_locale( '/japan/japan-ja.mo', 'ja', 'de_DE' ) );
+		$this->assertSame( '/ja/de_DE-javascript.json', preferred_languages_replace_file_locale( '/ja/ja-javascript.json', 'ja', 'de_DE' ) );
+		$this->assertSame( '/japan/ja_JP.mo', preferred_languages_replace_file_locale( '/japan/ja_JP.mo', 'ja', 'de_DE' ) );
+
+		$this->assertSame( 'ja.mo', preferred_languages_replace_file_locale( 'ja.mo', 'ja', 'ja' ) );
+
+		$this->assertSame( '/languages/ja.org-de_DE.mo', preferred_languages_replace_file_locale( '/languages/ja.org-ja.mo', 'ja', 'de_DE' ) );
+		$this->assertSame( '/languages/foo-ja.bar-en_US.mo', preferred_languages_replace_file_locale( '/languages/foo-ja.bar-en_US.mo', 'ja', 'de_DE' ) );
+		$this->assertSame( 'C:\\ja\\de_DE.l10n.php', preferred_languages_replace_file_locale( 'C:\\ja\\ja.l10n.php', 'ja', 'de_DE' ) );
+
+		$hash = md5( 'shop.js' );
+		$this->assertSame( "ja-shop-de_DE-$hash.json", preferred_languages_replace_file_locale( "ja-shop-ja-$hash.json", 'ja', 'de_DE' ) );
+		$this->assertSame( 'ja-shop-de_DE-javascript.json', preferred_languages_replace_file_locale( 'ja-shop-ja-javascript.json', 'ja', 'de_DE', 'javascript' ) );
+		$this->assertSame( "de_DE-widget-$hash.json", preferred_languages_replace_file_locale( "ja-widget-$hash.json", 'ja', 'de_DE', "widget-$hash" ) );
+		$this->assertSame( "shop-de_DE-$hash.json", preferred_languages_replace_file_locale( "shop-ja-$hash.json", 'ja', 'de_DE', "ja-$hash" ) );
+	}
+
+	/**
 	 * @covers ::preferred_languages_load_textdomain_mofile
 	 */
 	public function test_load_textdomain_mofile_no_preferred_locales() {
@@ -1110,6 +1146,69 @@ class Plugin_Test extends WP_UnitTestCase {
 		$actual = preferred_languages_load_textdomain_mofile( WP_LANG_DIR . '/plugins/internationalized-plugin-en_GB.mo' );
 
 		$this->assertSame( WP_LANG_DIR . '/plugins/internationalized-plugin-de_DE.mo', $actual );
+	}
+
+	/**
+	 * @covers ::preferred_languages_pre_load_script_translations
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_merge_script_translations_with_short_locale() {
+		update_option( 'preferred_languages', 'ja,fr_FR,de_DE' );
+
+		$file   = dirname( __DIR__ ) . '/data/japan/ja-javascript.json';
+		$result = load_script_translations( $file, 'javascript', 'default' );
+
+		$this->assertIsString( $result );
+		$this->assertSame(
+			array(
+				'locale_data' => array(
+					'messages' => array(
+						'Hello'   => array( 'こんにちは' ),
+						'Welcome' => array( 'Willkommen' ),
+					),
+				),
+			),
+			json_decode( $result, true )
+		);
+	}
+
+	/**
+	 * @covers ::preferred_languages_load_script_translation_file
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_named_script_fallback_without_merging() {
+		update_option( 'preferred_languages', 'ja,de_DE' );
+		add_filter( 'preferred_languages_merge_translations', '__return_false' );
+
+		$dir    = dirname( __DIR__ ) . '/data/japan/';
+		$result = load_script_translations( $dir . 'ja-shop-ja-javascript.json', 'javascript', 'ja-shop' );
+
+		$this->assertIsString( $result );
+		$this->assertSame( file_get_contents( $dir . 'ja-shop-de_DE-javascript.json' ), $result );
+	}
+
+	/**
+	 * @covers ::preferred_languages_pre_load_script_translations
+	 */
+	public function test_invalid_first_script_translation_uses_valid_fallback() {
+		update_option( 'preferred_languages', 'fr_FR,ja' );
+
+		$dir = dirname( __DIR__ ) . '/data/japan/';
+		$this->assertSame( file_get_contents( $dir . 'ja-javascript.json' ), load_script_translations( $dir . 'fr_FR-javascript.json', 'javascript', 'default' ) );
+	}
+
+	/**
+	 * @covers ::preferred_languages_pre_load_script_translations
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_invalid_script_fallback_restores_translation_filters() {
+		update_option( 'preferred_languages', 'ja,fr_FR' );
+
+		$file = dirname( __DIR__ ) . '/data/japan/ja-javascript.json';
+		$this->assertSame( file_get_contents( $file ), load_script_translations( $file, 'javascript', 'default' ) );
+
+		$this->assertSame( 10, has_filter( 'pre_load_script_translations', 'preferred_languages_pre_load_script_translations' ) );
+		$this->assertSame( 10, has_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file' ) );
 	}
 
 	/**
