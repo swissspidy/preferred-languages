@@ -44,6 +44,7 @@ jobs:
                     - '8.3'
                     - '8.4'
                     - '8.5'
+                    - '8.6'
         runs-on: ubuntu-latest
         steps:
             - name: Checkout repository
@@ -154,7 +155,7 @@ jobs:
         continue-on-error: ${{ matrix.experimental }}
         strategy:
             matrix:
-                php: ['8.4', '8.3', '8.2', '8.1', '8.0', '7.4']
+                php: ['8.5', '8.4', '8.3', '8.2', '8.1', '8.0', '7.4']
                 wp: ['latest']
                 coverage: [false]
                 experimental: [false]
@@ -163,12 +164,12 @@ jobs:
                       wp: '6.9'
                       experimental: false
 
-                    - php: '8.5'
+                    - php: '8.6'
                       wp: 'latest'
                       coverage: true
                       experimental: false
 
-                    - php: '8.5'
+                    - php: '8.6'
                       wp: 'trunk'
                       experimental: true
 
