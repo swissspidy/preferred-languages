@@ -1077,6 +1077,8 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertSame( '/ja/de_DE-javascript.json', preferred_languages_replace_file_locale( '/ja/ja-javascript.json', 'ja', 'de_DE' ) );
 		$this->assertSame( '/japan/ja_JP.mo', preferred_languages_replace_file_locale( '/japan/ja_JP.mo', 'ja', 'de_DE' ) );
 
+		$this->assertSame( 'ja.mo', preferred_languages_replace_file_locale( 'ja.mo', 'ja', 'ja' ) );
+
 		$hash = md5( 'shop.js' );
 		$this->assertSame( "ja-shop-de_DE-$hash.json", preferred_languages_replace_file_locale( "ja-shop-ja-$hash.json", 'ja', 'de_DE' ) );
 	}
@@ -1137,6 +1139,36 @@ class Plugin_Test extends WP_UnitTestCase {
 		$actual = preferred_languages_load_textdomain_mofile( WP_LANG_DIR . '/plugins/internationalized-plugin-en_GB.mo' );
 
 		$this->assertSame( WP_LANG_DIR . '/plugins/internationalized-plugin-de_DE.mo', $actual );
+	}
+
+	/**
+	 * @covers ::preferred_languages_pre_load_script_translations
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_merge_script_translations_with_short_locale() {
+		update_option( 'preferred_languages', 'ja,de_DE' );
+
+		$file   = dirname( __DIR__ ) . '/data/japan/ja-javascript.json';
+		$result = load_script_translations( $file, 'javascript', 'default' );
+
+		$this->assertIsString( $result );
+		$messages = json_decode( $result, true )['locale_data']['messages'];
+		$this->assertSame( array( 'こんにちは' ), $messages['Hello'] );
+		$this->assertSame( array( 'Willkommen' ), $messages['Welcome'] );
+	}
+
+	/**
+	 * @covers ::preferred_languages_pre_load_script_translations
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_invalid_script_fallback_restores_translation_filters() {
+		update_option( 'preferred_languages', 'ja,fr_FR' );
+
+		$file = dirname( __DIR__ ) . '/data/japan/ja-javascript.json';
+		load_script_translations( $file, 'javascript', 'default' );
+
+		$this->assertSame( 10, has_filter( 'pre_load_script_translations', 'preferred_languages_pre_load_script_translations' ) );
+		$this->assertSame( 10, has_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file' ) );
 	}
 
 	/**
