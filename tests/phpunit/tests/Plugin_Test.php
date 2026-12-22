@@ -1055,12 +1055,30 @@ class Plugin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::preferred_languages_override_load_textdomain
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_load_textdomain_falls_back_when_locale_occurs_in_plugin_name() {
+		// The Telugu locale "te" also occurs in "internationalized".
+		update_option( 'preferred_languages', 'te,de_DE' );
+
+		$domain = 'custom-internationalized-plugin';
+		$mofile = WP_PLUGIN_DIR . '/custom-internationalized-plugin/languages/custom-internationalized-plugin-te.mo';
+
+		$this->assertTrue( load_textdomain( $domain, $mofile ) );
+		$this->assertSame( 'Das ist ein Dummy Plugin', get_translations_for_domain( $domain )->translate( 'This is a dummy plugin' ) );
+	}
+
+	/**
 	 * @covers ::preferred_languages_replace_file_locale
 	 */
 	public function test_replace_file_locale_preserves_directory_domain_and_handle() {
 		$this->assertSame( '/japan/japan-de_DE.mo', preferred_languages_replace_file_locale( '/japan/japan-ja.mo', 'ja', 'de_DE' ) );
 		$this->assertSame( '/ja/de_DE-javascript.json', preferred_languages_replace_file_locale( '/ja/ja-javascript.json', 'ja', 'de_DE' ) );
 		$this->assertSame( '/japan/ja_JP.mo', preferred_languages_replace_file_locale( '/japan/ja_JP.mo', 'ja', 'de_DE' ) );
+
+		$hash = md5( 'shop.js' );
+		$this->assertSame( "ja-shop-de_DE-$hash.json", preferred_languages_replace_file_locale( "ja-shop-ja-$hash.json", 'ja', 'de_DE' ) );
 	}
 
 	/**

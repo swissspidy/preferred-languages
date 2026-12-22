@@ -622,8 +622,10 @@ function preferred_languages_replace_file_locale( $file, $current_locale, $local
 		return $file;
 	}
 
-	// A script translation can have a handle or a hash after the locale.
-	$pattern = '~(?:^|[/\\\\-])(' . preg_quote( $current_locale, '~' ) . ')(?=\.[^/\\\\]+$|-[^/\\\\]+\.json$)~';
+	// In a hashed script filename the locale immediately precedes the hash,
+	// even if the text domain also starts with the locale (e.g. ja-shop-ja).
+	$suffix  = preg_match( '/-[a-f0-9]{32}\.json$/', $file ) ? '-[a-f0-9]{32}\.json' : '(?:\.[^/\\\\]+|-[^/\\\\]+\.json)';
+	$pattern = '~(?:^|[/\\\\-])(' . preg_quote( $current_locale, '~' ) . ')(?=' . $suffix . '$)~';
 	if ( ! preg_match( $pattern, $file, $matches, PREG_OFFSET_CAPTURE ) ) {
 		return $file;
 	}
@@ -834,6 +836,11 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 	foreach ( $preferred_locales as $locale ) {
 		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale );
 
+		// A filename without a matching locale only needs to be loaded once.
+		if ( $preferred_file === $file && $locale !== $current_locale ) {
+			continue;
+		}
+
 		if ( ! is_readable( $preferred_file ) ) {
 			continue;
 		}
@@ -859,7 +866,9 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 				! isset( $translations_json['locale_data']['messages'] ) ||
 				! is_array( $translations_json['locale_data']['messages'] )
 		) {
-			return $translations;
+			// Restore both filters below before returning the unmerged translation.
+			$all_translations = $translations;
+			break;
 		}
 
 		foreach ( $translations_json['locale_data']['messages'] as $key => $translation ) {
