@@ -612,10 +612,12 @@ function preferred_languages_filter_user_locale( $value, $object_id, $meta_key )
 /**
  * Replaces the locale in a translation filename without rewriting the directory or parts of words.
  *
+ * @since 2.4.3
+ *
  * @param string $file           Translation file path.
  * @param string $current_locale Locale in the requested filename.
  * @param string $locale         Preferred locale.
- * @param string $handle         Optional script handle for named JSON files.
+ * @param string $handle         Optional. Script handle for named JSON files. Default empty string.
  * @return string Translation file path for the preferred locale.
  */
 function preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle = '' ) {
@@ -624,12 +626,13 @@ function preferred_languages_replace_file_locale( $file, $current_locale, $local
 	}
 
 	// Match the complete handle first. A handle itself may end in a hash.
-	if ( '' !== $handle && str_ends_with( $file, "-$handle.json" ) ) {
+	$handle_suffix = "-$handle.json";
+	if ( '' !== $handle && substr( $file, -strlen( $handle_suffix ) ) === $handle_suffix ) {
 		$suffix = '-' . preg_quote( $handle, '~' ) . '\.json';
 	} elseif ( preg_match( '/-[a-f0-9]{32}\.json$/', $file ) ) {
 		$suffix = '-[a-f0-9]{32}\.json';
 	} else {
-		$suffix = '(?:\.[^/\\\\]+|-[^/\\\\]+\.json)';
+		$suffix = '(?:\.mo|\.l10n\.php|\.json|-[^/\\\\]+\.json)';
 	}
 
 	$pattern = '~(?:^|[/\\\\-])(' . preg_quote( $current_locale, '~' ) . ')(?=' . $suffix . '$)~';
@@ -864,18 +867,15 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 		}
 
 		// Some translations have already been loaded before, merge them.
-		$all_translations_json = json_decode( $all_translations, true );
-		$translations_json     = json_decode( $translations, true );
+		$translations_json = json_decode( $translations, true );
+		if ( ! is_array( $translations_json ) || ! isset( $translations_json['locale_data']['messages'] ) || ! is_array( $translations_json['locale_data']['messages'] ) ) {
+			continue;
+		}
 
-		if (
-				! is_array( $all_translations_json ) ||
-				! is_array( $translations_json ) ||
-				! isset( $translations_json['locale_data']['messages'] ) ||
-				! is_array( $translations_json['locale_data']['messages'] )
-		) {
-			// Restore both filters below before returning the unmerged translation.
+		$all_translations_json = json_decode( $all_translations, true );
+		if ( ! is_array( $all_translations_json ) || ! isset( $all_translations_json['locale_data']['messages'] ) || ! is_array( $all_translations_json['locale_data']['messages'] ) ) {
 			$all_translations = $translations;
-			break;
+			continue;
 		}
 
 		foreach ( $translations_json['locale_data']['messages'] as $key => $translation ) {
@@ -906,9 +906,10 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
  * Filters load_script_translation_file() calls to respect the list of preferred languages.
  *
  * @since 1.6.0
+ * @since 2.4.3 Added the $handle parameter.
  *
  * @param string|false $file   Path to the translation file to load. False if there isn't one.
- * @param string       $handle Script handle.
+ * @param string       $handle Optional. Script handle. Default empty string.
  *
  * @return string|false The modified JSON file path or false if there isn't one.
  */
