@@ -42,7 +42,7 @@ function preferred_languages_boot() {
 	add_filter( 'override_load_textdomain', 'preferred_languages_override_load_textdomain', 10, 4 );
 	add_filter( 'load_textdomain_mofile', 'preferred_languages_load_textdomain_mofile', 10 );
 	add_filter( 'pre_load_script_translations', 'preferred_languages_pre_load_script_translations', 10, 4 );
-	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file' );
+	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file', 10, 2 );
 
 	add_filter( 'debug_information', 'preferred_languages_filter_debug_information' );
 }
@@ -615,16 +615,23 @@ function preferred_languages_filter_user_locale( $value, $object_id, $meta_key )
  * @param string $file           Translation file path.
  * @param string $current_locale Locale in the requested filename.
  * @param string $locale         Preferred locale.
+ * @param string $handle         Optional script handle for named JSON files.
  * @return string Translation file path for the preferred locale.
  */
-function preferred_languages_replace_file_locale( $file, $current_locale, $locale ) {
+function preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle = '' ) {
 	if ( $current_locale === $locale || '' === $current_locale ) {
 		return $file;
 	}
 
-	// In a hashed script filename the locale immediately precedes the hash,
-	// even if the text domain also starts with the locale (e.g. ja-shop-ja).
-	$suffix  = preg_match( '/-[a-f0-9]{32}\.json$/', $file ) ? '-[a-f0-9]{32}\.json' : '(?:\.[^/\\\\]+|-[^/\\\\]+\.json)';
+	// Match the complete handle first. A handle itself may end in a hash.
+	if ( '' !== $handle && str_ends_with( $file, "-$handle.json" ) ) {
+		$suffix = '-' . preg_quote( $handle, '~' ) . '\.json';
+	} elseif ( preg_match( '/-[a-f0-9]{32}\.json$/', $file ) ) {
+		$suffix = '-[a-f0-9]{32}\.json';
+	} else {
+		$suffix = '(?:\.[^/\\\\]+|-[^/\\\\]+\.json)';
+	}
+
 	$pattern = '~(?:^|[/\\\\-])(' . preg_quote( $current_locale, '~' ) . ')(?=' . $suffix . '$)~';
 	if ( ! preg_match( $pattern, $file, $matches, PREG_OFFSET_CAPTURE ) ) {
 		return $file;
@@ -834,7 +841,7 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 	$all_translations = null;
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale );
+		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle );
 
 		// A filename without a matching locale only needs to be loaded once.
 		if ( $preferred_file === $file && $locale !== $current_locale ) {
@@ -886,7 +893,7 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 	}
 
 	add_filter( 'pre_load_script_translations', 'preferred_languages_pre_load_script_translations', 10, 4 );
-	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file' );
+	add_filter( 'load_script_translation_file', 'preferred_languages_load_script_translation_file', 10, 2 );
 
 	if ( $all_translations ) {
 		return $all_translations;
@@ -900,11 +907,12 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
  *
  * @since 1.6.0
  *
- * @param string|false $file Path to the translation file to load. False if there isn't one.
+ * @param string|false $file   Path to the translation file to load. False if there isn't one.
+ * @param string       $handle Script handle.
  *
  * @return string|false The modified JSON file path or false if there isn't one.
  */
-function preferred_languages_load_script_translation_file( $file ) {
+function preferred_languages_load_script_translation_file( $file, $handle = '' ) {
 	if ( ! $file ) {
 		return $file;
 	}
@@ -923,7 +931,7 @@ function preferred_languages_load_script_translation_file( $file ) {
 	}
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale );
+		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale, $handle );
 
 		if ( 'en_US' === $locale || is_readable( $preferred_file ) ) {
 			return $preferred_file;
