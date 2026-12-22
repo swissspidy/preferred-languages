@@ -1087,6 +1087,7 @@ class Plugin_Test extends WP_UnitTestCase {
 		$this->assertSame( "ja-shop-de_DE-$hash.json", preferred_languages_replace_file_locale( "ja-shop-ja-$hash.json", 'ja', 'de_DE' ) );
 		$this->assertSame( 'ja-shop-de_DE-javascript.json', preferred_languages_replace_file_locale( 'ja-shop-ja-javascript.json', 'ja', 'de_DE', 'javascript' ) );
 		$this->assertSame( "de_DE-widget-$hash.json", preferred_languages_replace_file_locale( "ja-widget-$hash.json", 'ja', 'de_DE', "widget-$hash" ) );
+		$this->assertSame( "shop-de_DE-$hash.json", preferred_languages_replace_file_locale( "shop-ja-$hash.json", 'ja', 'de_DE', "ja-$hash" ) );
 	}
 
 	/**

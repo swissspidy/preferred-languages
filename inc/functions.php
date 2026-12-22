@@ -625,12 +625,14 @@ function preferred_languages_replace_file_locale( $file, $current_locale, $local
 		return $file;
 	}
 
-	// Match the complete handle first. A handle itself may end in a hash.
+	// A handle may end in a hash or coincide with the locale and hash.
+	// Match the locale together with the suffix to distinguish these cases.
+	$hash_suffix   = '-[a-f0-9]{32}\.json';
 	$handle_suffix = "-$handle.json";
 	if ( '' !== $handle && substr( $file, -strlen( $handle_suffix ) ) === $handle_suffix ) {
-		$suffix = '-' . preg_quote( $handle, '~' ) . '\.json';
-	} elseif ( preg_match( '/-[a-f0-9]{32}\.json$/', $file ) ) {
-		$suffix = '-[a-f0-9]{32}\.json';
+		$suffix = '(?:-' . preg_quote( $handle, '~' ) . '\.json|' . $hash_suffix . ')';
+	} elseif ( preg_match( '/' . $hash_suffix . '$/', $file ) ) {
+		$suffix = $hash_suffix;
 	} else {
 		$suffix = '(?:\.mo|\.l10n\.php|\.json|-[^/\\\\]+\.json)';
 	}
