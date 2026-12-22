@@ -1055,6 +1055,15 @@ class Plugin_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::preferred_languages_replace_file_locale
+	 */
+	public function test_replace_file_locale_preserves_directory_domain_and_handle() {
+		$this->assertSame( '/japan/japan-de_DE.mo', preferred_languages_replace_file_locale( '/japan/japan-ja.mo', 'ja', 'de_DE' ) );
+		$this->assertSame( '/ja/de_DE-javascript.json', preferred_languages_replace_file_locale( '/ja/ja-javascript.json', 'ja', 'de_DE' ) );
+		$this->assertSame( '/japan/ja_JP.mo', preferred_languages_replace_file_locale( '/japan/ja_JP.mo', 'ja', 'de_DE' ) );
+	}
+
+	/**
 	 * @covers ::preferred_languages_load_textdomain_mofile
 	 */
 	public function test_load_textdomain_mofile_no_preferred_locales() {

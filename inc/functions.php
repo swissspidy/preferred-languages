@@ -610,6 +610,28 @@ function preferred_languages_filter_user_locale( $value, $object_id, $meta_key )
 }
 
 /**
+ * Replaces the locale in a translation filename without rewriting the directory or parts of words.
+ *
+ * @param string $file           Translation file path.
+ * @param string $current_locale Locale in the requested filename.
+ * @param string $locale         Preferred locale.
+ * @return string Translation file path for the preferred locale.
+ */
+function preferred_languages_replace_file_locale( $file, $current_locale, $locale ) {
+	if ( $current_locale === $locale || '' === $current_locale ) {
+		return $file;
+	}
+
+	// A script translation can have a handle or a hash after the locale.
+	$pattern = '~(?:^|[/\\\\-])(' . preg_quote( $current_locale, '~' ) . ')(?=\.[^/\\\\]+$|-[^/\\\\]+\.json$)~';
+	if ( ! preg_match( $pattern, $file, $matches, PREG_OFFSET_CAPTURE ) ) {
+		return $file;
+	}
+
+	return substr_replace( $file, $locale, $matches[1][1], strlen( $current_locale ) );
+}
+
+/**
  * Filters whether to override the .mo file loading.
  *
  * Used for supporting translation merging.
@@ -675,7 +697,7 @@ function preferred_languages_override_load_textdomain( $override, $domain, $mofi
 	remove_filter( 'load_textdomain_mofile', 'preferred_languages_load_textdomain_mofile' );
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_mofile = str_replace( $current_locale, $locale, $mofile );
+		$preferred_mofile = preferred_languages_replace_file_locale( $mofile, $current_locale, $locale );
 
 		if ( is_readable( $preferred_mofile ) ) {
 			$loaded = load_textdomain( $domain, $preferred_mofile );
@@ -736,7 +758,7 @@ function preferred_languages_load_textdomain_mofile( $mofile ) {
 	}
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_mofile = str_replace( $current_locale, $locale, $mofile );
+		$preferred_mofile = preferred_languages_replace_file_locale( $mofile, $current_locale, $locale );
 
 		if ( 'en_US' === $locale || is_readable( $preferred_mofile ) ) {
 			return $preferred_mofile;
@@ -810,7 +832,7 @@ function preferred_languages_pre_load_script_translations( $translations, $file,
 	$all_translations = null;
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_file = str_replace( $current_locale, $locale, $file );
+		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale );
 
 		if ( ! is_readable( $preferred_file ) ) {
 			continue;
@@ -892,7 +914,7 @@ function preferred_languages_load_script_translation_file( $file ) {
 	}
 
 	foreach ( $preferred_locales as $locale ) {
-		$preferred_file = str_replace( $current_locale, $locale, $file );
+		$preferred_file = preferred_languages_replace_file_locale( $file, $current_locale, $locale );
 
 		if ( 'en_US' === $locale || is_readable( $preferred_file ) ) {
 			return $preferred_file;
