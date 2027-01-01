@@ -12,15 +12,14 @@ class Plugin_Test extends WP_UnitTestCase {
 	protected static $administrator;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
-		$administrator = $factory->user->create(
+		/** @var WP_User $administrator */
+		$administrator = $factory->user->create_and_get(
 			array(
 				'role' => 'administrator',
 			)
 		);
 
-		if ( ! is_wp_error( $administrator ) ) {
-			self::$administrator = $administrator;
-		}
+		self::$administrator = $administrator->ID;
 	}
 
 	public function set_up() {
