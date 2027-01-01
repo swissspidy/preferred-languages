@@ -5,6 +5,9 @@ on:
         types:
             - published
 
+permissions:
+    contents: write
+
 jobs:
     release:
         name: Publish release
@@ -38,4 +41,4 @@ jobs:
             - name: Upload release asset
               run: gh release upload ${{ github.event.release.tag_name }} ${{ steps.deploy.outputs.zip-path }}
               env:
-                  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
