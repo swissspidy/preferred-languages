@@ -194,11 +194,6 @@ jobs:
                     sleep 1
                   done
 
-            - name: Install svn
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y subversion
-
             # Not needed by the plugin, but prevents "gs: not found" errors during tests,
             # triggered by https://github.com/WordPress/wordpress-develop/blob/8c374a5adb9bee9333a013a575b3aa0e828085be/src/wp-admin/includes/class-wp-debug-data.php#L746
             - name: Install Ghostscript
