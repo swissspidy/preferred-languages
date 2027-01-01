@@ -38,7 +38,7 @@
 		"@wordpress/babel-preset-default": "^10.4.1",
 		"@wordpress/e2e-test-utils-playwright": "^3.5.1",
 		"@wordpress/env": "^12.4.1",
-		"@wordpress/eslint-plugin": "^28.2.0",
+		"@wordpress/eslint-plugin": "^30.0.1",
 		"@wordpress/scripts": "^38.0.1",
 		"jsdom": "^31.3.0",
 		"prettier": "npm:wp-prettier@^3.9.6",
