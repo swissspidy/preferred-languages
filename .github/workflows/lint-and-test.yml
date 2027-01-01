@@ -132,7 +132,7 @@ jobs:
               run: npm run test:unit -- --coverage --coverage.reporter=lcov --coverage.reportsDirectory=coverage
 
             - name: Upload code coverage report
-              uses: codecov/codecov-action@v7.1.1
+              uses: codecov/codecov-action@v7.2.0
               with:
                   files: coverage/lcov.info
                   flags: js
@@ -242,7 +242,7 @@ jobs:
               if: ${{ matrix.coverage }}
 
             - name: Upload code coverage report
-              uses: codecov/codecov-action@v7.1.1
+              uses: codecov/codecov-action@v7.2.0
               with:
                   files: coverage.xml
                   flags: default
@@ -250,7 +250,7 @@ jobs:
               if: ${{ matrix.coverage }}
 
             - name: Upload code coverage report
-              uses: codecov/codecov-action@v7.1.1
+              uses: codecov/codecov-action@v7.2.0
               with:
                   files: coverage-multisite.xml
                   flags: multisite
